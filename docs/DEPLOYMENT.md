@@ -10,13 +10,20 @@ The CI pipeline (`ci.yml`) runs on every push and pull request to the main branc
 - Builds the application
 - Uploads build artifacts
 
+## Automatic Deployment Workflow
+
+The deployment workflow (`deploy.yml`) provides automatic deployments with a smart fallback mechanism:
+
+**Preferred: Vercel** - If Vercel secrets are configured, the workflow deploys to Vercel
+**Fallback: Netlify** - If Vercel secrets are not configured, the workflow automatically deploys to Netlify instead
+
+This ensures your application is always deployed, even if you haven't set up Vercel yet.
+
 ## Deployment Options
 
 ### Option 1: Vercel (Recommended)
 
 Vercel is the easiest and most suitable platform for React + Vite applications.
-
-**Note:** The Vercel deployment workflow (`deploy.yml`) is included but will be skipped until you configure the required secrets. The CI pipeline will still run to validate your code.
 
 #### Setup:
 
@@ -30,8 +37,8 @@ Vercel is the easiest and most suitable platform for React + Vite applications.
    - `VERCEL_PROJECT_ID` - Your Vercel project ID
    - `VERCEL_TOKEN` - Your Vercel authentication token
 
-Once configured, the deployment workflow (`deploy.yml`) will automatically:
-- Deploy preview builds for every PR
+Once configured, the deployment workflow will automatically:
+- Deploy preview builds for every PR to Vercel
 - Deploy to production on pushes to main
 - Comment PR preview URLs automatically
 
@@ -45,16 +52,35 @@ vercel
 vercel --prod
 ```
 
-### Option 2: Netlify
+### Option 2: Netlify (Automatic Fallback)
 
-#### Setup:
+Netlify is used as an automatic fallback when Vercel is not configured.
+
+#### Setup for Automatic Deployment:
 
 1. Create a [Netlify](https://netlify.com) account
-2. Connect your GitHub repository
-3. Configure build settings:
+2. Create a new site (you can start with manual deployment or connect via UI)
+3. Get your Netlify Site ID from Site settings → General → Site details → Site ID
+4. Get your Netlify Auth Token from User settings → Applications → Personal access tokens
+5. Add these secrets to your GitHub repository (Settings → Secrets and variables → Actions):
+   - `NETLIFY_AUTH_TOKEN` - Your Netlify personal access token
+   - `NETLIFY_SITE_ID` - Your Netlify site ID
+6. Optional: Add environment variables as GitHub secrets:
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY`
+
+Once configured, if Vercel secrets are NOT present, the workflow will automatically:
+- Deploy preview builds for every PR to Netlify
+- Deploy to production on pushes to main
+- Comment PR preview URLs automatically
+
+#### Manual Netlify Setup (Alternative):
+
+1. Connect your GitHub repository via Netlify UI
+2. Configure build settings:
    - Build command: `npm run build`
    - Publish directory: `dist`
-4. Add environment variables in Netlify dashboard:
+3. Add environment variables in Netlify dashboard:
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_ANON_KEY`
 

@@ -1,4 +1,4 @@
-name: Deploy to Vercel
+name: Deploy
 
 on:
   pull_request:
@@ -15,10 +15,10 @@ env:
   VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
 
 jobs:
-  deploy:
-    name: Deploy
+  deploy-vercel:
+    name: Deploy to Vercel
     runs-on: ubuntu-latest
-    # Only run if Vercel token is configured
+    # Prefer Vercel if token is configured
     if: ${{ secrets.VERCEL_TOKEN != '' }}
     
     steps:
@@ -58,5 +58,45 @@ jobs:
               issue_number: context.issue.number,
               owner: context.repo.owner,
               repo: context.repo.repo,
-              body: `🚀 Preview deployment ready!\n\n✅ Preview: ${{ steps.deploy.outputs.url }}`
+              body: `🚀 Vercel preview deployment ready!\n\n✅ Preview: ${{ steps.deploy.outputs.url }}`
             })
+  
+  deploy-netlify:
+    name: Deploy to Netlify
+    runs-on: ubuntu-latest
+    # Fallback to Netlify if Vercel token is not configured
+    if: ${{ secrets.VERCEL_TOKEN == '' }}
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Build project
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      
+      - name: Deploy to Netlify
+        uses: nwtgck/actions-netlify@v3.0
+        with:
+          publish-dir: './dist'
+          production-branch: main
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          deploy-message: "Deploy from GitHub Actions"
+          enable-pull-request-comment: true
+          enable-commit-comment: false
+          overwrites-pull-request-comment: true
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+        timeout-minutes: 5
