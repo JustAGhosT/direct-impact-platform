@@ -4,6 +4,7 @@ import OrganizationForm from "./OrganizationForm";
 import KycForm from "./KycForm";
 import PayoutMethodForm from "./PayoutMethodForm";
 import ShippingProfileForm from "./ShippingProfileForm";
+import AssetRegistryForm from "./AssetRegistryForm";
 
 export default function MultiStepOnboarding() {
   const navigate = useNavigate();
@@ -24,6 +25,10 @@ export default function MultiStepOnboarding() {
   };
 
   const handleShippingProfileComplete = () => {
+    setCurrentStep(5);
+  };
+
+  const handleAssetRegistryComplete = () => {
     // Onboarding is now complete
     navigate("/dashboard");
   };
@@ -44,6 +49,10 @@ export default function MultiStepOnboarding() {
     {
       step: 4,
       component: <ShippingProfileForm organizationId={organizationId!} onComplete={handleShippingProfileComplete} />,
+    },
+    {
+      step: 5,
+      component: <AssetRegistryForm organizationId={organizationId!} onComplete={handleAssetRegistryComplete} />,
     },
   ];
 
