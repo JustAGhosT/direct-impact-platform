@@ -1,23 +1,21 @@
 # Deployment Guide
 
-This project includes CI/CD pipelines that automatically build, test, and deploy your application.
+This project includes a CI pipeline and optional deployment workflows.
 
 ## CI Pipeline
 
-The CI pipeline (`ci.yml`) runs on every push and pull request to the main branch. It:
+The CI pipeline (`ci.yml`) runs automatically on every push and pull request to the main branch. It:
 - Lints the code
 - Runs tests
 - Builds the application
 - Uploads build artifacts
+- Completes in under 10 minutes (timeout protection enabled)
 
-## Automatic Deployment Workflow
+## Deployment Workflows (Optional)
 
-The deployment workflow (`deploy.yml`) provides automatic deployments with a smart fallback mechanism:
+**Important:** Deployment workflows are disabled by default to prevent long-running jobs when secrets are not configured. They are provided as example files with `.example` extensions in `.github/workflows/`.
 
-**Preferred: Vercel** - If Vercel secrets are configured, the workflow deploys to Vercel
-**Fallback: Netlify** - If Vercel secrets are not configured, the workflow automatically deploys to Netlify instead
-
-This ensures your application is always deployed, even if you haven't set up Vercel yet.
+To enable deployment, configure your chosen platform's secrets first, then rename/enable the appropriate workflow file. See `.github/workflows/README.md` for details.
 
 ## Deployment Options
 
