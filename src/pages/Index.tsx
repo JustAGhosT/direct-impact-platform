@@ -36,10 +36,10 @@ const Index = () => {
                 <Link to="/organizations">For Organizations</Link>
               </Button>
               <Button variant="outline" asChild>
-                <Link to="/login">Sign In</Link>
+                <Link to="/auth">Sign In</Link>
               </Button>
               <Button variant="hero" asChild>
-                <Link to="/get-started">Get Started</Link>
+                <Link to="/auth">Get Started</Link>
               </Button>
             </div>
           </nav>
@@ -63,8 +63,8 @@ const Index = () => {
           Every order tracked, every dollar visible, from checkout to delivery.
         </p>
         <div className="flex gap-4 justify-center flex-wrap">
-          <Button variant="hero" size="lg" className="gap-2">
-            Launch Your Store <ArrowRight className="h-5 w-5" />
+          <Button variant="hero" size="lg" className="gap-2" asChild>
+            <Link to="/auth">Launch Your Store <ArrowRight className="h-5 w-5" /></Link>
           </Button>
           <Button variant="outline" size="lg" asChild>
             <Link to="/demo">View Demo Store</Link>
