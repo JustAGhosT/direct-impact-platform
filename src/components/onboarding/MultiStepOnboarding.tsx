@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import OrganizationForm from "./OrganizationForm";
 import KycForm from "./KycForm";
 import PayoutMethodForm from "./PayoutMethodForm";
+import ShippingProfileForm from "./ShippingProfileForm";
+import AssetRegistryForm from "./AssetRegistryForm";
 
 export default function MultiStepOnboarding() {
   const navigate = useNavigate();
@@ -19,8 +21,15 @@ export default function MultiStepOnboarding() {
   };
 
   const handlePayoutMethodComplete = () => {
-    // For now, just navigate to the dashboard
-    // Later, this could be a "pending verification" page
+    setCurrentStep(4);
+  };
+
+  const handleShippingProfileComplete = () => {
+    setCurrentStep(5);
+  };
+
+  const handleAssetRegistryComplete = () => {
+    // Onboarding is now complete
     navigate("/dashboard");
   };
 
@@ -36,6 +45,14 @@ export default function MultiStepOnboarding() {
     {
       step: 3,
       component: <PayoutMethodForm organizationId={organizationId!} onComplete={handlePayoutMethodComplete} />,
+    },
+    {
+      step: 4,
+      component: <ShippingProfileForm organizationId={organizationId!} onComplete={handleShippingProfileComplete} />,
+    },
+    {
+      step: 5,
+      component: <AssetRegistryForm organizationId={organizationId!} onComplete={handleAssetRegistryComplete} />,
     },
   ];
 
