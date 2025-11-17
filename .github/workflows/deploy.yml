@@ -18,8 +18,9 @@ jobs:
   deploy-vercel:
     name: Deploy to Vercel
     runs-on: ubuntu-latest
-    # Prefer Vercel if token is configured
-    if: ${{ secrets.VERCEL_TOKEN != '' }}
+    timeout-minutes: 15
+    # Only run if Vercel token is configured
+    if: ${{ secrets.VERCEL_TOKEN }}
     
     steps:
       - name: Checkout code
@@ -33,21 +34,26 @@ jobs:
       
       - name: Install dependencies
         run: npm ci
+        timeout-minutes: 5
       
       - name: Install Vercel CLI
         run: npm install --global vercel@latest
+        timeout-minutes: 2
       
       - name: Pull Vercel Environment Information
         run: vercel pull --yes --environment=${{ github.event_name == 'push' && 'production' || 'preview' }} --token=${{ secrets.VERCEL_TOKEN }}
+        timeout-minutes: 2
       
       - name: Build Project Artifacts
         run: vercel build ${{ github.event_name == 'push' && '--prod' || '' }} --token=${{ secrets.VERCEL_TOKEN }}
+        timeout-minutes: 10
       
       - name: Deploy Project Artifacts to Vercel
         id: deploy
         run: |
           url=$(vercel deploy --prebuilt ${{ github.event_name == 'push' && '--prod' || '' }} --token=${{ secrets.VERCEL_TOKEN }})
           echo "url=$url" >> $GITHUB_OUTPUT
+        timeout-minutes: 5
       
       - name: Comment PR with Preview URL
         if: github.event_name == 'pull_request'
@@ -64,8 +70,9 @@ jobs:
   deploy-netlify:
     name: Deploy to Netlify
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     # Fallback to Netlify if Vercel token is not configured
-    if: ${{ secrets.VERCEL_TOKEN == '' }}
+    if: ${{ !secrets.VERCEL_TOKEN && secrets.NETLIFY_AUTH_TOKEN }}
     
     steps:
       - name: Checkout code
@@ -79,9 +86,11 @@ jobs:
       
       - name: Install dependencies
         run: npm ci
+        timeout-minutes: 5
       
       - name: Build project
         run: npm run build
+        timeout-minutes: 10
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
