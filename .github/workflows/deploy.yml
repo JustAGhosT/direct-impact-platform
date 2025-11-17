@@ -10,17 +10,11 @@ permissions:
   contents: read
   pull-requests: write
 
-env:
-  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-
 jobs:
-  deploy-vercel:
-    name: Deploy to Vercel
+  deploy:
+    name: Deploy
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Only run if Vercel token is configured
-    if: ${{ secrets.VERCEL_TOKEN }}
     
     steps:
       - name: Checkout code
@@ -36,59 +30,43 @@ jobs:
         run: npm ci
         timeout-minutes: 5
       
+      # Vercel Deployment Steps
       - name: Install Vercel CLI
+        if: ${{ secrets.VERCEL_TOKEN != '' }}
         run: npm install --global vercel@latest
         timeout-minutes: 2
       
       - name: Pull Vercel Environment Information
+        if: ${{ secrets.VERCEL_TOKEN != '' }}
         run: vercel pull --yes --environment=${{ github.event_name == 'push' && 'production' || 'preview' }} --token=${{ secrets.VERCEL_TOKEN }}
         timeout-minutes: 2
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
       
-      - name: Build Project Artifacts
+      - name: Build Project Artifacts (Vercel)
+        if: ${{ secrets.VERCEL_TOKEN != '' }}
         run: vercel build ${{ github.event_name == 'push' && '--prod' || '' }} --token=${{ secrets.VERCEL_TOKEN }}
         timeout-minutes: 10
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
       
-      - name: Deploy Project Artifacts to Vercel
-        id: deploy
+      - name: Deploy to Vercel
+        if: ${{ secrets.VERCEL_TOKEN != '' }}
+        id: deploy-vercel
         run: |
           url=$(vercel deploy --prebuilt ${{ github.event_name == 'push' && '--prod' || '' }} --token=${{ secrets.VERCEL_TOKEN }})
           echo "url=$url" >> $GITHUB_OUTPUT
+          echo "platform=vercel" >> $GITHUB_OUTPUT
         timeout-minutes: 5
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
       
-      - name: Comment PR with Preview URL
-        if: github.event_name == 'pull_request'
-        uses: actions/github-script@v7
-        with:
-          script: |
-            github.rest.issues.createComment({
-              issue_number: context.issue.number,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              body: `🚀 Vercel preview deployment ready!\n\n✅ Preview: ${{ steps.deploy.outputs.url }}`
-            })
-  
-  deploy-netlify:
-    name: Deploy to Netlify
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    # Fallback to Netlify if Vercel token is not configured
-    if: ${{ !secrets.VERCEL_TOKEN && secrets.NETLIFY_AUTH_TOKEN }}
-    
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-      
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '18'
-          cache: 'npm'
-      
-      - name: Install dependencies
-        run: npm ci
-        timeout-minutes: 5
-      
-      - name: Build project
+      # Netlify Deployment Steps (only if Vercel not configured)
+      - name: Build project (Netlify)
+        if: ${{ secrets.VERCEL_TOKEN == '' && secrets.NETLIFY_AUTH_TOKEN != '' }}
         run: npm run build
         timeout-minutes: 10
         env:
@@ -96,6 +74,8 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
       
       - name: Deploy to Netlify
+        if: ${{ secrets.VERCEL_TOKEN == '' && secrets.NETLIFY_AUTH_TOKEN != '' }}
+        id: deploy-netlify
         uses: nwtgck/actions-netlify@v3.0
         with:
           publish-dir: './dist'
@@ -109,3 +89,30 @@ jobs:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
         timeout-minutes: 5
+      
+      - name: Set Netlify URL
+        if: ${{ secrets.VERCEL_TOKEN == '' && secrets.NETLIFY_AUTH_TOKEN != '' }}
+        run: |
+          echo "url=${{ steps.deploy-netlify.outputs.deploy-url }}" >> $GITHUB_OUTPUT
+          echo "platform=netlify" >> $GITHUB_OUTPUT
+      
+      # Comment on PR with deployment URL
+      - name: Comment PR with Vercel URL
+        if: github.event_name == 'pull_request' && secrets.VERCEL_TOKEN != ''
+        uses: actions/github-script@v7
+        with:
+          script: |
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: `🚀 Vercel preview deployment ready!\n\n✅ Preview: ${{ steps.deploy-vercel.outputs.url }}`
+            })
+      
+      - name: No deployment configured
+        if: ${{ secrets.VERCEL_TOKEN == '' && secrets.NETLIFY_AUTH_TOKEN == '' }}
+        run: |
+          echo "ℹ️  No deployment secrets configured. Skipping deployment."
+          echo "To enable deployment, configure either:"
+          echo "  - Vercel: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID"
+          echo "  - Netlify: NETLIFY_AUTH_TOKEN, NETLIFY_SITE_ID"
