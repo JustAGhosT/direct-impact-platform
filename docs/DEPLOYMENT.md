@@ -16,6 +16,8 @@ The CI pipeline (`ci.yml`) runs on every push and pull request to the main branc
 
 Vercel is the easiest and most suitable platform for React + Vite applications.
 
+**Note:** The Vercel deployment workflow (`deploy.yml`) is included but will be skipped until you configure the required secrets. The CI pipeline will still run to validate your code.
+
 #### Setup:
 
 1. Create a [Vercel](https://vercel.com) account
@@ -28,7 +30,7 @@ Vercel is the easiest and most suitable platform for React + Vite applications.
    - `VERCEL_PROJECT_ID` - Your Vercel project ID
    - `VERCEL_TOKEN` - Your Vercel authentication token
 
-The deployment workflow (`deploy.yml`) will now:
+Once configured, the deployment workflow (`deploy.yml`) will automatically:
 - Deploy preview builds for every PR
 - Deploy to production on pushes to main
 - Comment PR preview URLs automatically
