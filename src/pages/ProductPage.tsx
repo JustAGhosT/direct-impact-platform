@@ -1,15 +1,19 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Image as ImageIcon } from "lucide-react";
+import { Image as ImageIcon, ShoppingCart } from "lucide-react";
+import useCartStore from "@/stores/cartStore";
+import { useToast } from "@/hooks/use-toast";
 
 export default function ProductPage() {
   const { productId } = useParams();
+  const { toast } = useToast();
   const [product, setProduct] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const { addToCart, items: cartItems } = useCartStore();
 
   useEffect(() => {
     if (productId) {
@@ -17,9 +21,17 @@ export default function ProductPage() {
     }
   }, [productId]);
 
+  const handleAddToCart = () => {
+    addToCart(product);
+    toast({
+      title: "Added to Cart!",
+      description: `${product.name} is now in your cart.`,
+    });
+  };
+
   const loadProduct = async () => {
     setLoading(true);
-    const { data, error } = await supabase
+    const { data } = await supabase
       .from("products")
       .select("*, assets(*)")
       .eq("id", productId)
@@ -51,6 +63,7 @@ export default function ProductPage() {
   }
 
   const imageUrl = product.assets?.file_path ? supabase.storage.from('assets').getPublicUrl(product.assets.file_path).data.publicUrl : null;
+  const isProductInCart = cartItems.some(item => item.id === product.id);
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -77,9 +90,19 @@ export default function ProductPage() {
             <Badge variant="secondary">{product.product_type}</Badge>
           </div>
 
-          <Button size="lg" className="w-full">
-            Add to Cart
-          </Button>
+          <div className="flex gap-4">
+            <Button size="lg" className="w-full" onClick={handleAddToCart} disabled={isProductInCart}>
+              {isProductInCart ? "Added to Cart" : "Add to Cart"}
+            </Button>
+            {cartItems.length > 0 && (
+              <Button asChild size="lg" variant="outline">
+                <Link to="/checkout">
+                  <ShoppingCart className="mr-2 h-5 w-5" />
+                  Go to Checkout ({cartItems.length})
+                </Link>
+              </Button>
+            )}
+          </div>
         </div>
       </div>
     </div>
