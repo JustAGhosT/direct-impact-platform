@@ -1,0 +1,142 @@
+name: PR Checks
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+  checks: write
+
+jobs:
+  pr-info:
+    name: PR Information
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      
+      - name: Get PR Info
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const diffUrl = pr.diff_url;
+            
+            // Get changed files
+            const files = await github.rest.pulls.listFiles({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: pr.number,
+            });
+            
+            const changedFiles = files.data.map(f => f.filename);
+            const additions = files.data.reduce((sum, f) => sum + f.additions, 0);
+            const deletions = files.data.reduce((sum, f) => sum + f.deletions, 0);
+            
+            const summary = `## 📊 PR Statistics
+            
+            - **Files changed:** ${changedFiles.length}
+            - **Additions:** +${additions}
+            - **Deletions:** -${deletions}
+            - **Net change:** ${additions - deletions} lines
+            
+            ### Changed Files
+            ${changedFiles.slice(0, 20).map(f => `- \`${f}\``).join('\n')}
+            ${changedFiles.length > 20 ? `\n... and ${changedFiles.length - 20} more files` : ''}
+            `;
+            
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: pr.number,
+              body: summary
+            });
+  
+  size-check:
+    name: Bundle Size Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    
+    steps:
+      - name: Checkout PR
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Build PR
+        run: npm run build
+      
+      - name: Get PR build size
+        id: pr-size
+        run: |
+          PR_SIZE=$(du -sb dist | cut -f1)
+          echo "size=$PR_SIZE" >> $GITHUB_OUTPUT
+          echo "PR build size: $PR_SIZE bytes"
+      
+      - name: Checkout base branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.base_ref }}
+      
+      - name: Build base
+        run: |
+          npm ci
+          npm run build
+      
+      - name: Get base build size
+        id: base-size
+        run: |
+          BASE_SIZE=$(du -sb dist | cut -f1)
+          echo "size=$BASE_SIZE" >> $GITHUB_OUTPUT
+          echo "Base build size: $BASE_SIZE bytes"
+      
+      - name: Compare sizes
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const prSize = parseInt('${{ steps.pr-size.outputs.size }}');
+            const baseSize = parseInt('${{ steps.base-size.outputs.size }}');
+            const diff = prSize - baseSize;
+            const percentChange = ((diff / baseSize) * 100).toFixed(2);
+            
+            const formatBytes = (bytes) => {
+              if (bytes === 0) return '0 Bytes';
+              const k = 1024;
+              const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+              const i = Math.floor(Math.log(bytes) / Math.log(k));
+              return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+            };
+            
+            const emoji = diff > 0 ? '📈' : diff < 0 ? '📉' : '➡️';
+            const sign = diff > 0 ? '+' : '';
+            
+            const comment = `## ${emoji} Bundle Size Impact
+            
+            | Metric | Size |
+            |--------|------|
+            | Base (${context.payload.pull_request.base.ref}) | ${formatBytes(baseSize)} |
+            | PR | ${formatBytes(prSize)} |
+            | **Difference** | **${sign}${formatBytes(Math.abs(diff))} (${sign}${percentChange}%)** |
+            
+            ${Math.abs(diff) > 100000 ? '⚠️ **Warning:** Bundle size changed significantly!' : '✅ Bundle size change is acceptable.'}
+            `;
+            
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.payload.pull_request.number,
+              body: comment
+            });
