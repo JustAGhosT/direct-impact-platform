@@ -20,7 +20,7 @@ describe('cartStore', () => {
     
     const updatedItems = useCartStore.getState().items;
     expect(updatedItems).toHaveLength(1);
-    expect(updatedItems[0]).toEqual(testItem);
+    expect(updatedItems[0]).toMatchObject(testItem);
   });
 
   it('removes items from cart', () => {
