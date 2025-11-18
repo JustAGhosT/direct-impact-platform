@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import ProductDialog from "@/components/products/ProductDialog";
+import { Product } from "@/types";
 import { 
   Heart, 
   DollarSign, 
@@ -22,19 +23,11 @@ const Dashboard = () => {
   const navigate = useNavigate();
   const { user, loading: authLoading, signOut } = useAuth();
   const { toast } = useToast();
-  const [organization, setOrganization] = useState<any>(null);
-  const [products, setProducts] = useState<any[]>([]);
+  const [organization, setOrganization] = useState<{ id: string; name: string; kyc_status: string; stores?: any[] } | null>(null);
+  const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (!authLoading && !user) {
-      navigate("/auth");
-    } else if (user) {
-      loadDashboardData();
-    }
-  }, [user, authLoading, navigate]);
-
-  const loadDashboardData = async () => {
+  const loadDashboardData = useCallback(async () => {
     if (!user) return;
     setLoading(true);
     const { data: orgData, error: orgError } = await supabase
@@ -63,7 +56,15 @@ const Dashboard = () => {
     const { data: productData } = await supabase.from("products").select("*, assets(*)").eq("store_id", store.id);
     setProducts(productData || []);
     setLoading(false);
-  };
+  }, [user, navigate]);
+
+  useEffect(() => {
+    if (!authLoading && !user) {
+      navigate("/auth");
+    } else if (user) {
+      loadDashboardData();
+    }
+  }, [user, authLoading, navigate, loadDashboardData]);
 
   if (loading || authLoading) {
     return (

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -7,29 +7,16 @@ import { Badge } from "@/components/ui/badge";
 import { Image as ImageIcon, ShoppingCart } from "lucide-react";
 import useCartStore from "@/stores/cartStore";
 import { useToast } from "@/hooks/use-toast";
+import { Product } from "@/types";
 
 export default function ProductPage() {
   const { productId } = useParams();
   const { toast } = useToast();
-  const [product, setProduct] = useState<any>(null);
+  const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const { addToCart, items: cartItems } = useCartStore();
 
-  useEffect(() => {
-    if (productId) {
-      loadProduct();
-    }
-  }, [productId]);
-
-  const handleAddToCart = () => {
-    addToCart(product);
-    toast({
-      title: "Added to Cart!",
-      description: `${product.name} is now in your cart.`,
-    });
-  };
-
-  const loadProduct = async () => {
+  const loadProduct = useCallback(async () => {
     setLoading(true);
     const { data } = await supabase
       .from("products")
@@ -41,6 +28,22 @@ export default function ProductPage() {
       setProduct(data);
     }
     setLoading(false);
+  }, [productId]);
+
+  useEffect(() => {
+    if (productId) {
+      loadProduct();
+    }
+  }, [productId, loadProduct]);
+
+  const handleAddToCart = () => {
+    if (product) {
+      addToCart(product);
+      toast({
+        title: "Added to Cart!",
+        description: `${product.name} is now in your cart.`,
+      });
+    }
   };
 
   if (loading) {

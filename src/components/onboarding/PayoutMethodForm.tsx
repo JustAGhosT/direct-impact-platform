@@ -47,10 +47,11 @@ export default function PayoutMethodForm({ organizationId, onComplete }: PayoutM
         description: "Payout method connected successfully.",
       });
       onComplete();
-    } catch (error: any) {
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'An error occurred';
       toast({
         title: "Connection Failed",
-        description: error.message,
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {

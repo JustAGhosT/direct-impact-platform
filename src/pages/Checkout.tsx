@@ -78,10 +78,11 @@ export default function Checkout() {
       });
       clearCart();
       navigate(`/`); // Redirect to a success page or home
-    } catch (error: any) {
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'An error occurred';
       toast({
         title: "Order Failed",
-        description: error.message,
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {

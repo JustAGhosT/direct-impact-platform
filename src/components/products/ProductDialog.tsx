@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,27 +29,27 @@ export default function ProductDialog({ children, onProductCreated }: ProductDia
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [assets, setAssets] = useState<any[]>([]);
+  const [assets, setAssets] = useState<{ id: string; name: string; file_path: string }[]>([]);
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
   const [productName, setProductName] = useState("");
   const [productDescription, setProductDescription] = useState("");
   const [productType, setProductType] = useState("");
   const [price, setPrice] = useState("");
 
-  useEffect(() => {
-    if (open && user) {
-      loadAssets();
-    }
-  }, [open, user]);
-
-  const loadAssets = async () => {
+  const loadAssets = useCallback(async () => {
     if (!user) return;
     const { data: org } = await supabase.from("organizations").select("id").eq("created_by", user.id).single();
     if (org) {
       const { data: assetData } = await supabase.from("assets").select("*").eq("organization_id", org.id);
       setAssets(assetData || []);
     }
-  };
+  }, [user]);
+
+  useEffect(() => {
+    if (open && user) {
+      loadAssets();
+    }
+  }, [open, user, loadAssets]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,8 +75,15 @@ export default function ProductDialog({ children, onProductCreated }: ProductDia
       toast({ title: "Success!", description: "Product created successfully." });
       onProductCreated();
       setOpen(false);
-    } catch (error: any) {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
+      // Reset form
+      setProductName("");
+      setProductDescription("");
+      setProductType("");
+      setPrice("");
+      setSelectedAssetId(null);
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'An error occurred';
+      toast({ title: "Error", description: errorMessage, variant: "destructive" });
     } finally {
       setLoading(false);
     }
