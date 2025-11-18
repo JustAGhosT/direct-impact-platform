@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import ProductDialog from "@/components/products/ProductDialog";
+import LoadingSkeleton from "@/components/LoadingSkeleton";
 import { Product } from "@/types";
 import { 
   Heart, 
@@ -68,8 +69,18 @@ const Dashboard = () => {
 
   if (loading || authLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      <div className="min-h-screen bg-gradient-to-br from-background via-background to-primary/5">
+        <header className="border-b border-border/50 bg-background/80 backdrop-blur-sm sticky top-0 z-50">
+          <div className="container mx-auto px-4 py-4">
+            <div className="flex items-center gap-2">
+              <Heart className="h-8 w-8 text-primary fill-primary" />
+              <span className="text-xl font-bold">Loading...</span>
+            </div>
+          </div>
+        </header>
+        <main className="container mx-auto px-4 py-8">
+          <LoadingSkeleton type="dashboard" />
+        </main>
       </div>
     );
   }
