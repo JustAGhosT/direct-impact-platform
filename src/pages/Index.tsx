@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import CartBadge from "@/components/CartBadge";
 import { 
   ArrowRight, 
   Shield, 
@@ -29,16 +30,17 @@ const Index = () => {
               </span>
             </div>
             <div className="flex items-center gap-4">
-              <Button variant="ghost" asChild>
+              <Button variant="ghost" asChild className="hidden md:inline-flex">
                 <Link to="/how-it-works">How It Works</Link>
               </Button>
-              <Button variant="ghost" asChild>
+              <Button variant="ghost" asChild className="hidden md:inline-flex">
                 <Link to="/organizations">For Organizations</Link>
               </Button>
+              <CartBadge />
               <Button variant="outline" asChild>
                 <Link to="/auth">Sign In</Link>
               </Button>
-              <Button variant="hero" asChild>
+              <Button variant="hero" asChild className="hidden sm:inline-flex">
                 <Link to="/auth">Get Started</Link>
               </Button>
             </div>

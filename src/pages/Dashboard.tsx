@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import ProductDialog from "@/components/products/ProductDialog";
+import LoadingSkeleton from "@/components/LoadingSkeleton";
+import { Product } from "@/types";
 import { 
   Heart, 
   DollarSign, 
@@ -22,19 +24,11 @@ const Dashboard = () => {
   const navigate = useNavigate();
   const { user, loading: authLoading, signOut } = useAuth();
   const { toast } = useToast();
-  const [organization, setOrganization] = useState<any>(null);
-  const [products, setProducts] = useState<any[]>([]);
+  const [organization, setOrganization] = useState<{ id: string; name: string; kyc_status: string; stores?: any[] } | null>(null);
+  const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (!authLoading && !user) {
-      navigate("/auth");
-    } else if (user) {
-      loadDashboardData();
-    }
-  }, [user, authLoading, navigate]);
-
-  const loadDashboardData = async () => {
+  const loadDashboardData = useCallback(async () => {
     if (!user) return;
     setLoading(true);
     const { data: orgData, error: orgError } = await supabase
@@ -63,12 +57,30 @@ const Dashboard = () => {
     const { data: productData } = await supabase.from("products").select("*, assets(*)").eq("store_id", store.id);
     setProducts(productData || []);
     setLoading(false);
-  };
+  }, [user, navigate]);
+
+  useEffect(() => {
+    if (!authLoading && !user) {
+      navigate("/auth");
+    } else if (user) {
+      loadDashboardData();
+    }
+  }, [user, authLoading, navigate, loadDashboardData]);
 
   if (loading || authLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      <div className="min-h-screen bg-gradient-to-br from-background via-background to-primary/5">
+        <header className="border-b border-border/50 bg-background/80 backdrop-blur-sm sticky top-0 z-50">
+          <div className="container mx-auto px-4 py-4">
+            <div className="flex items-center gap-2">
+              <Heart className="h-8 w-8 text-primary fill-primary" />
+              <span className="text-xl font-bold">Loading...</span>
+            </div>
+          </div>
+        </header>
+        <main className="container mx-auto px-4 py-8">
+          <LoadingSkeleton type="dashboard" />
+        </main>
       </div>
     );
   }
