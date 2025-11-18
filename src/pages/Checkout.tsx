@@ -74,14 +74,15 @@ export default function Checkout() {
 
       toast({
         title: "Order Placed!",
-        description: "Your order has been successfully placed.",
+        description: "Your order has been successfully placed. Redirecting to tracking...",
       });
       clearCart();
-      navigate(`/`); // Redirect to a success page or home
-    } catch (error: any) {
+      navigate(`/order/${order.id}`); // Redirect to order tracking page
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'An error occurred';
       toast({
         title: "Order Failed",
-        description: error.message,
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {

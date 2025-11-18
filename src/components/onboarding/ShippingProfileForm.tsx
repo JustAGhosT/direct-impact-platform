@@ -34,7 +34,7 @@ export default function ShippingProfileForm({ organizationId, onComplete }: Ship
   // Zone management
   const addZone = () => setZones([...zones, { id: Date.now(), name: "", countries: [], rates: [] }]);
   const removeZone = (id: number) => setZones(zones.filter(z => z.id !== id));
-  const updateZone = (id: number, field: string, value: any) => {
+  const updateZone = (id: number, field: string, value: string[] | string) => {
     setZones(zones.map(z => z.id === id ? { ...z, [field]: value } : z));
   };
 
@@ -91,10 +91,11 @@ export default function ShippingProfileForm({ organizationId, onComplete }: Ship
         description: "Shipping profile created successfully.",
       });
       onComplete();
-    } catch (error: any) {
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'An error occurred';
       toast({
         title: "Save Failed",
-        description: error.message,
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {

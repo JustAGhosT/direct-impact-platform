@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,7 @@ export default function OrganizationForm({ onComplete }: OrganizationFormProps) 
   const navigate = useNavigate();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<{ id: string } | null>(null);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -26,6 +26,18 @@ export default function OrganizationForm({ onComplete }: OrganizationFormProps) 
     description: "",
     website: ""
   });
+
+  const checkExistingOrg = useCallback(async (userId: string) => {
+    const { data } = await supabase
+      .from("organizations")
+      .select("*")
+      .eq("created_by", userId)
+      .single();
+
+    if (data) {
+      navigate("/dashboard");
+    }
+  }, [navigate]);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -36,19 +48,9 @@ export default function OrganizationForm({ onComplete }: OrganizationFormProps) 
         checkExistingOrg(session.user.id);
       }
     });
-  }, [navigate]);
+  }, [navigate, checkExistingOrg]);
 
-  const checkExistingOrg = async (userId: string) => {
-    const { data } = await supabase
-      .from("organizations")
-      .select("*")
-      .eq("created_by", userId)
-      .single();
 
-    if (data) {
-      navigate("/dashboard");
-    }
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

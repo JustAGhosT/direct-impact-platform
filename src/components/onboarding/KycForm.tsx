@@ -83,10 +83,11 @@ export default function KycForm({ organizationId, onComplete }: KycFormProps) {
         description: "KYC documents submitted for verification.",
       });
       onComplete();
-    } catch (error: any) {
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'An error occurred';
       toast({
         title: "Submission Failed",
-        description: error.message,
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {
@@ -123,16 +124,31 @@ export default function KycForm({ organizationId, onComplete }: KycFormProps) {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="legalName">Legal Name *</Label>
-                <Input id="legalName" required />
+                <Input 
+                  id="legalName" 
+                  value={formData.legalName}
+                  onChange={(e) => setFormData({ ...formData, legalName: e.target.value })}
+                  required 
+                />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="taxId">Tax ID / Registration Number *</Label>
-                <Input id="taxId" required />
+                <Input 
+                  id="taxId" 
+                  value={formData.taxId}
+                  onChange={(e) => setFormData({ ...formData, taxId: e.target.value })}
+                  required 
+                />
               </div>
             </div>
             <div className="space-y-2">
               <Label htmlFor="address">Business Address *</Label>
-              <Input id="address" required />
+              <Input 
+                id="address" 
+                value={formData.address}
+                onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                required 
+              />
             </div>
           </div>
 
@@ -144,15 +160,32 @@ export default function KycForm({ organizationId, onComplete }: KycFormProps) {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="repName">Full Name *</Label>
-                <Input id="repName" required />
+                <Input 
+                  id="repName" 
+                  value={formData.repName}
+                  onChange={(e) => setFormData({ ...formData, repName: e.target.value })}
+                  required 
+                />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="repDob">Date of Birth *</Label>
-                <Input id="repDob" type="date" required />
+                <Input 
+                  id="repDob" 
+                  type="date" 
+                  value={formData.repDob}
+                  onChange={(e) => setFormData({ ...formData, repDob: e.target.value })}
+                  required 
+                />
               </div>
                <div className="space-y-2">
                 <Label htmlFor="repEmail">Email Address *</Label>
-                <Input id="repEmail" type="email" required />
+                <Input 
+                  id="repEmail" 
+                  type="email" 
+                  value={formData.repEmail}
+                  onChange={(e) => setFormData({ ...formData, repEmail: e.target.value })}
+                  required 
+                />
               </div>
             </div>
           </div>
